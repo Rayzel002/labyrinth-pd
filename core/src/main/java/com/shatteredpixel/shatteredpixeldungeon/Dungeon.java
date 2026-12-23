@@ -54,6 +54,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.scrolls.Scroll;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfRegrowth;
 import com.shatteredpixel.shatteredpixeldungeon.items.wands.WandOfWarding;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth; //Labyrinth hook
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.TownLevel; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesBossLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CavesLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.CityBossLevel;
@@ -260,7 +262,7 @@ public class Dungeon {
 		QuickSlotButton.reset();
 		Toolbar.swappedQuickslots = false;
 		
-		depth = 1;
+		depth = 0; //Labyrinth hook
 		branch = 0;
 		generatedLevels.clear();
 
@@ -277,13 +279,14 @@ public class Dungeon {
 		Wandmaker.Quest.reset();
 		Blacksmith.Quest.reset();
 		Imp.Quest.reset();
+		Labyrinth.reset(); //Labyrinth hook
 
 		hero = new Hero();
 		hero.live();
 		
 		Badges.reset();
 		
-		GamesInProgress.selectedClass.initHero( hero );
+		Labyrinth.initHero( hero ); //Labyrinth hook
 	}
 
 	public static boolean isChallenged( int mask ) {
@@ -302,6 +305,9 @@ public class Dungeon {
 		Level level;
 		if (branch == 0) {
 			switch (depth) {
+				case 0: //Labyrinth hook
+					level = new TownLevel(); //Labyrinth hook
+					break;
 				case 1:
 				case 2:
 				case 3:
@@ -371,7 +377,7 @@ public class Dungeon {
 					level = new DeadEndLevel();
 			}
 		} else {
-			level = new DeadEndLevel();
+			level = Labyrinth.extraLevel( depth, branch ); //Labyrinth hook
 		}
 
 		//dead end levels get cleared, don't count as generated
@@ -395,9 +401,11 @@ public class Dungeon {
 
 		Statistics.qualifiedForBossRemainsBadge = false;
 		
+		Labyrinth.beforeCreateLevel(); //Labyrinth hook
 		level.create();
+		Labyrinth.afterCreateLevel( level ); //Labyrinth hook
 		
-		if (branch == 0) Statistics.qualifiedForNoKilling = !bossLevel();
+		if (branch == 0) Statistics.qualifiedForNoKilling = depth > 0 && !bossLevel(); //Labyrinth hook
 		Statistics.qualifiedForBossChallengeBadge = false;
 		
 		return level;
@@ -427,7 +435,7 @@ public class Dungeon {
 			long result = Random.Long();
 
 		Random.popGenerator();
-		return result;
+		return Labyrinth.cycleSeed( result, depth, branch ); //Labyrinth hook
 	}
 	
 	public static boolean shopOnLevel() {
@@ -479,6 +487,7 @@ public class Dungeon {
 		
 		Dungeon.level = level;
 		hero.pos = pos;
+		Labyrinth.onSwitchLevel(); //Labyrinth hook
 
 		if (hero.buff(AscensionChallenge.class) != null){
 			hero.buff(AscensionChallenge.class).onLevelSwitch();
@@ -637,6 +646,7 @@ public class Dungeon {
 			bundle.put( HERO, hero );
 			bundle.put( DEPTH, depth );
 			bundle.put( BRANCH, branch );
+			Labyrinth.store( bundle ); //Labyrinth hook
 
 			bundle.put( GOLD, gold );
 			bundle.put( ENERGY, energy );
@@ -708,6 +718,7 @@ public class Dungeon {
 			
 			Actor.fixTime();
 			updateLevelExplored();
+			Labyrinth.beforeSave(); //Labyrinth hook
 			saveGame( GamesInProgress.curSlot );
 			saveLevel( GamesInProgress.curSlot );
 
@@ -814,6 +825,7 @@ public class Dungeon {
 		
 		depth = bundle.getInt( DEPTH );
 		branch = bundle.getInt( BRANCH );
+		Labyrinth.restore( bundle ); //Labyrinth hook
 
 		gold = bundle.getInt( GOLD );
 		energy = bundle.getInt( ENERGY );
@@ -870,6 +882,7 @@ public class Dungeon {
 	}
 	
 	public static void fail( Object cause ) {
+		if (Labyrinth.suppressRanking()) return; //Labyrinth hook
 		if (WndResurrect.instance == null) {
 			updateLevelExplored();
 			Statistics.gameWon = false;

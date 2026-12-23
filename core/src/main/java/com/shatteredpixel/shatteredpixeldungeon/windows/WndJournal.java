@@ -281,6 +281,7 @@ public class WndJournal extends WndTabbed {
 				list.addItem(item);
 			}
 
+			com.shatteredpixel.shatteredpixeldungeon.labyrinth.PrimerCards.addToJournal( list ); //Labyrinth hook
 			list.setRect(x, y, width, height);
 		}
 

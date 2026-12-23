@@ -153,6 +153,9 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.EssenceHooks; //Labyrinth hook
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth; //Labyrinth hook
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.Portal; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.MiningLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -262,6 +265,7 @@ public class Hero extends Char {
 		int curHT = HT;
 		
 		HT = 20 + 5*(lvl-1) + HTBoost;
+		HT = Math.max(1, HT + EssenceHooks.maxHpBonus(this)); //Labyrinth hook
 		float multiplier = RingOfMight.HTMultiplier(this);
 		HT = Math.round(multiplier * HT);
 		
@@ -421,6 +425,7 @@ public class Hero extends Char {
 	}
 	
 	public String className() {
+		if (Labyrinth.start.classChosen == false) return Labyrinth.classlessTitle(); //Labyrinth hook
 		return subClass == null || subClass == HeroSubClass.NONE ? heroClass.title() : subClass.title();
 	}
 
@@ -561,6 +566,7 @@ public class Hero extends Char {
 		if (buff(Scimitar.SwordDance.class) != null){
 			accuracy *= 1.50f;
 		}
+		accuracy *= EssenceHooks.accuracyMult(this, target, attackSkill); //Labyrinth hook
 		
 		if (!RingOfForce.fightingUnarmed(this)) {
 			return Math.max(1, Math.round(attackSkill * accuracy * wep.accuracyFactor( this, target )));
@@ -586,6 +592,7 @@ public class Hero extends Char {
 		float evasion = defenseSkill;
 		
 		evasion *= RingOfEvasion.evasionMultiplier( this );
+		evasion *= EssenceHooks.evasionMult(this, enemy); //Labyrinth hook
 
 		if (buff(Talent.LiquidAgilEVATracker.class) != null){
 			if (pointsInTalent(Talent.LIQUID_AGILITY) == 1){
@@ -667,6 +674,7 @@ public class Hero extends Char {
 			dr += buff(HoldFast.class).armorBonus();
 		}
 		
+		dr = Math.max(0, dr + EssenceHooks.armorBonus(this)); //Labyrinth hook
 		return dr;
 	}
 	
@@ -705,6 +713,7 @@ public class Hero extends Char {
 				&& (buff(Recharging.class) != null || buff(ArtifactRecharge.class) != null)){
 			dmg = Math.round(dmg * (1.025f + .025f*pointsInTalent(Talent.WEAPON_RECHARGING)));
 		}
+		dmg += EssenceHooks.damageBonus(this); //Labyrinth hook
 
 		if (dmg < 0) dmg = 0;
 		return dmg;
@@ -724,7 +733,7 @@ public class Hero extends Char {
 
 		float speed = super.speed();
 
-		speed *= RingOfHaste.speedMultiplier(this);
+		speed *= RingOfHaste.speedMultiplier(this) * EssenceHooks.speedMult(this); //Labyrinth hook
 		
 		if (belongings.armor() != null) {
 			speed = belongings.armor().speedFactor(this, speed);
@@ -934,6 +943,9 @@ public class Hero extends Char {
 			} else if (curAction instanceof HeroAction.Alchemy) {
 				actResult = actAlchemy( (HeroAction.Alchemy)curAction );
 				
+			} else if (curAction instanceof HeroAction.Portal) { //Labyrinth hook
+				actResult = Portal.act( pos, curAction.dst, this::getCloser, this::ready ); //Labyrinth hook
+				
 			} else {
 				actResult = false;
 			}
@@ -1130,8 +1142,10 @@ public class Hero extends Char {
 			Heap heap = Dungeon.level.heaps.get( pos );
 			if (heap != null) {
 				Item item = heap.peek();
+				Labyrinth.onPickUp( item ); //Labyrinth hook
 				if (item.doPickUp( this )) {
 					heap.pickUp();
+					Labyrinth.onPickedUp(); //Labyrinth hook
 
 					//TODO this statement is getting silly, might be better to handle this as a propery of items
 					if (item instanceof Dewdrop
@@ -1544,6 +1558,7 @@ public class Hero extends Char {
 		}
 
 		damage = Talent.onAttackProc( this, enemy, damage );
+		damage = EssenceHooks.onHeroHit(this, enemy, damage); //Labyrinth hook
 
 		if (wep != null) {
 			damage = wep.proc( this, enemy, damage );
@@ -1620,7 +1635,7 @@ public class Hero extends Char {
 			damage = rockArmor.absorb(damage);
 		}
 		
-		return super.defenseProc( enemy, damage );
+		return super.defenseProc( enemy, EssenceHooks.onHeroHurt(this, enemy, damage) ); //Labyrinth hook
 	}
 
 	@Override
@@ -1954,7 +1969,13 @@ public class Hero extends Char {
 		Char ch = Actor.findChar( cell );
 		Heap heap = Dungeon.level.heaps.get( cell );
 
-		if (Dungeon.level.map[cell] == Terrain.ALCHEMY && cell != pos) {
+		if (Portal.isPortal( cell )) { //Labyrinth hook
+
+			HeroAction.Portal portalAction = Portal.clickAction( cell ); //Labyrinth hook
+			if (portalAction == null) return false;
+			curAction = portalAction;
+
+		} else if (Dungeon.level.map[cell] == Terrain.ALCHEMY && cell != pos) {
 			
 			curAction = new HeroAction.Alchemy( cell );
 			
@@ -2246,6 +2267,8 @@ public class Hero extends Char {
 			}
 			return;
 		}
+
+		if (Labyrinth.redirectDeath( this )) return; //Labyrinth hook
 		
 		Actor.fixTime();
 		super.die( cause );
@@ -2344,6 +2367,7 @@ public class Hero extends Char {
 		boolean wasHighGrass = Dungeon.level.map[step] == Terrain.HIGH_GRASS;
 
 		super.move( step, travelling);
+		EssenceHooks.onHeroMoved(this, previousPos); //Labyrinth hook
 		
 		if (!flying && travelling) {
 			if (Dungeon.level.water[pos]) {

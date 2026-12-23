@@ -84,6 +84,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.MissileWea
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.EssenceHooks; //Labyrinth hook
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.VaultLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.features.Chasm;
@@ -833,7 +835,7 @@ public abstract class Mob extends Char {
 		if ( !surprisedBy(enemy)
 				&& paralysed == 0
 				&& !(alignment == Alignment.ALLY && enemy == Dungeon.hero)) {
-			return this.defenseSkill;
+			return EssenceHooks.heldDefence(this, this.defenseSkill); //Labyrinth hook
 		} else {
 			return 0;
 		}
@@ -1021,6 +1023,7 @@ public abstract class Mob extends Char {
 	
 	@Override
 	public void die( Object cause ) {
+		Labyrinth.beforeMobDeath( this ); //Labyrinth hook
 
 		if (cause == Chasm.class){
 			//50% chance to round up, 50% to round down
@@ -1100,7 +1103,7 @@ public abstract class Mob extends Char {
 		MasterThievesArmband.StolenTracker stolen = buff(MasterThievesArmband.StolenTracker.class);
 		if (stolen == null || !stolen.itemWasStolen()) {
 			if (Random.Float() < lootChance()) {
-				Item loot = createLoot();
+				Item loot = Labyrinth.filterLoot( createLoot() ); //Labyrinth hook
 				if (loot != null) {
 					Dungeon.level.drop(loot, pos).sprite.drop();
 				}

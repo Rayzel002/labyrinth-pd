@@ -150,6 +150,7 @@ public abstract class RegularLevel extends Level {
 			specials++;
 		}
 		SpecialRoom.initForFloor();
+		specials = com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.trimSpecials( specials, initRooms ); //Labyrinth hook
 		for (int i = 0; i < specials; i++) {
 			SpecialRoom s = SpecialRoom.createRoom();
 			if (s instanceof PitRoom) specials++;
@@ -159,6 +160,7 @@ public abstract class RegularLevel extends Level {
 		int secrets = SecretRoom.secretsForFloor(Dungeon.depth);
 		//one additional secret for secret levels
 		if (feeling == Feeling.SECRETS) secrets++;
+		secrets = com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.secretCount( secrets ); //Labyrinth hook
 		for (int i = 0; i < secrets; i++) {
 			initRooms.add(SecretRoom.createRoom());
 		}

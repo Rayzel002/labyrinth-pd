@@ -51,6 +51,12 @@ public class HeroAction {
 		}
 	}
 	
+	public static class Portal extends HeroAction { //Labyrinth hook
+		public Portal( int dst ) {
+			this.dst = dst;
+		}
+	}
+	
 	public static class Interact extends HeroAction {
 		public Char ch;
 		public Interact( Char ch ) {

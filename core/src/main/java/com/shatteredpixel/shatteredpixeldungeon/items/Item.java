@@ -40,6 +40,8 @@ import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.Dart
 import com.shatteredpixel.shatteredpixeldungeon.items.weapon.missiles.darts.TippedDart;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Catalog;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.DiveLoot; //Labyrinth hook
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.mechanics.Ballistica;
 import com.shatteredpixel.shatteredpixeldungeon.messages.Messages;
 import com.shatteredpixel.shatteredpixeldungeon.scenes.CellSelector;
@@ -97,6 +99,9 @@ public class Item implements Bundlable {
 
 	// whether an item can be included in heroes remains
 	public boolean bones = false;
+
+	// units of this stack picked up during the current dive, lost on death
+	public int foundQty = 0; //Labyrinth hook
 
 	public int customNoteID = -1;
 	
@@ -198,6 +203,7 @@ public class Item implements Bundlable {
 	public Item merge( Item other ){
 		if (isSimilar( other )){
 			quantity += other.quantity;
+			foundQty = DiveLoot.merge( foundQty, other.foundQty ); //Labyrinth hook
 			other.quantity = 0;
 		}
 		return this;
@@ -300,6 +306,8 @@ public class Item implements Bundlable {
 			split.restoreFromBundle(copy);
 			split.quantity(amount);
 			quantity -= amount;
+			split.foundQty = DiveLoot.splitShare( foundQty, amount ); //Labyrinth hook
+			foundQty -= split.foundQty; //Labyrinth hook
 			
 			return split;
 		}
@@ -597,6 +605,7 @@ public class Item implements Bundlable {
 			bundle.put( QUICKSLOT, Dungeon.quickslot.getSlot(this) );
 		}
 		bundle.put( KEPT_LOST, keptThoughLostInvent );
+		bundle.put( Labyrinth.FOUND_KEY, foundQty ); //Labyrinth hook
 		if (customNoteID != -1)     bundle.put(CUSTOM_NOTE_ID, customNoteID);
 	}
 	
@@ -623,6 +632,7 @@ public class Item implements Bundlable {
 		}
 
 		keptThoughLostInvent = bundle.getBoolean( KEPT_LOST );
+		foundQty = bundle.getInt( Labyrinth.FOUND_KEY ); //Labyrinth hook
 		if (bundle.contains(CUSTOM_NOTE_ID))    customNoteID = bundle.getInt(CUSTOM_NOTE_ID);
 	}
 

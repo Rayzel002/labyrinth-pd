@@ -222,7 +222,7 @@ public abstract class Level implements Bundlable {
 		Random.pushGenerator( Dungeon.seedCurDepth() );
 
 		//TODO maybe just make this part of RegularLevel?
-		if (!Dungeon.bossLevel() && Dungeon.branch == 0) {
+		if (!Dungeon.bossLevel() && Dungeon.branch == 0 && Dungeon.depth > 0) { //Labyrinth hook
 
 			addItemToSpawn(Generator.random(Generator.Category.FOOD));
 
@@ -539,7 +539,7 @@ public abstract class Level implements Bundlable {
 			mobsToSpawn = MobSpawner.getMobRotation(Dungeon.depth);
 		}
 
-		return Reflection.newInstance(mobsToSpawn.remove(0));
+		return com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.swapMob( Reflection.newInstance(mobsToSpawn.remove(0)) ); //Labyrinth hook
 	}
 
 	public void rollForChampion(Mob m){
@@ -595,6 +595,7 @@ public abstract class Level implements Bundlable {
 
 	//returns true if we immediately transition, false otherwise
 	public boolean activateTransition(Hero hero, LevelTransition transition){
+		if (com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth.refuseTransition(hero, transition)) return false; //Labyrinth hook
 		if (locked){
 			return false;
 		}

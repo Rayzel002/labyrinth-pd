@@ -68,6 +68,7 @@ import com.shatteredpixel.shatteredpixeldungeon.journal.Bestiary;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Document;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Journal;
 import com.shatteredpixel.shatteredpixeldungeon.journal.Notes;
+import com.shatteredpixel.shatteredpixeldungeon.labyrinth.Labyrinth; //Labyrinth hook
 import com.shatteredpixel.shatteredpixeldungeon.levels.Level;
 import com.shatteredpixel.shatteredpixeldungeon.levels.RegularLevel;
 import com.shatteredpixel.shatteredpixeldungeon.levels.Terrain;
@@ -640,7 +641,7 @@ public class GameScene extends PixelScene {
 			} else if (InterlevelScene.mode == InterlevelScene.Mode.RESURRECT) {
 				GLog.h(Messages.get(this, "resurrect"), Dungeon.depth);
 			} else {
-				GLog.h(Messages.get(this, "return"), Dungeon.depth);
+				GLog.h(Dungeon.depth == 0 ? Messages.get(Labyrinth.class, "return_town") : Messages.get(this, "return", Dungeon.depth)); //Labyrinth hook
 			}
 
 			if (Dungeon.hero.hasTalent(Talent.ROGUES_FORESIGHT)
@@ -660,7 +661,7 @@ public class GameScene extends PixelScene {
 			}
 
 			boolean unspentTalents = false;
-			for (int i = 1; i <= Dungeon.hero.talents.size(); i++){
+			for (int i = 1; i <= Dungeon.hero.talents.size() && Labyrinth.start.classChosen; i++){ //Labyrinth hook
 				if (Dungeon.hero.talentPointsAvailable(i) > 0){
 					unspentTalents = true;
 					break;
@@ -758,6 +759,7 @@ public class GameScene extends PixelScene {
 		}
 
 		if (!invVisible) toggleInvPane();
+		Labyrinth.installUi(); //Labyrinth hook: last, so its button sits above the cell selector
 		fadeIn();
 
 		//re-show WndResurrect if needed
